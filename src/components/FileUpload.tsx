@@ -26,7 +26,7 @@ export function FileUpload({ accept, onFilesSelected }: Props) {
   }
 
   return (
-    <div>
+    <div className="anim-fade-up" style={{ ['--delay' as any]: '0ms' }}>
       <input
         ref={inputRef}
         type="file"
@@ -45,9 +45,10 @@ export function FileUpload({ accept, onFilesSelected }: Props) {
         tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'Enter') handlePick() }}
         aria-label="Upload files"
+        style={{ transitionDelay: dragOver ? '0ms' : '0ms' }}
       >
-        <span>Drag and drop files here, or click to choose</span>
-        <small>(PDF, DOCX, TXT)</small>
+        <span className="anim-fade-in" style={{ ['--delay' as any]: '60ms' }}>Drag and drop files here, or click to choose</span>
+        <small className="anim-fade-in" style={{ ['--delay' as any]: '120ms' }}>(PDF, DOCX, TXT)</small>
       </div>
     </div>
   )

@@ -23,6 +23,19 @@ function extractKeywords(sentence: string): string[] {
     .filter((w) => w.length > 3 && !stop.has(w))
 }
 
+function rankKeywords(sentences: string[]): string[] {
+  const freq = new Map<string, number>()
+  for (const s of sentences) {
+    for (const w of extractKeywords(s)) {
+      const scoreBoost = Math.min(12, w.length)
+      freq.set(w, (freq.get(w) || 0) + 1 * scoreBoost)
+    }
+  }
+  return Array.from(freq.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([w]) => w)
+}
+
 function pickRandom<T>(arr: T[], n: number): T[] {
   const copy = [...arr]
   for (let i = copy.length - 1; i > 0; i--) {
@@ -49,17 +62,38 @@ function createMCQFromSentence(sentence: string, fallbackDistractors: string[]):
   }
 }
 
-export function generateQuiz(text: string, options: GenerateOptions = {}): QuizQuestion[] {
-  const { numQuestions = 8 } = options
-  const sentences = splitIntoSentences(text)
-  const allKeywords = sentences.flatMap(extractKeywords)
-  const uniqueKeywords = Array.from(new Set(allKeywords))
+function createDefinitionMCQ(term: string, pool: string[]): QuizQuestion {
+  const distractors = pickRandom(pool.filter((w) => w !== term), 3)
+  const choices = [...distractors, term]
+  const answerIndex = Math.floor(Math.random() * choices.length)
+  ;[choices[answerIndex], choices[choices.length - 1]] = [choices[choices.length - 1], choices[answerIndex]]
+  return {
+    id: crypto.randomUUID(),
+    question: `Which term best matches the main topic discussed?`,
+    choices,
+    answerIndex: choices.findIndex((c) => c === term),
+  }
+}
 
+export function generateQuiz(
+  text: string,
+  options: GenerateOptions = {}
+): QuizQuestion[] {
+  const numQuestions = options.numQuestions ?? 10
+  const sentences = splitIntoSentences(text)
+  const uniqueKeywords = rankKeywords(sentences)
   const questions: QuizQuestion[] = []
-  for (const sentence of sentences) {
+  const usedQuestionTexts = new Set<string>()
+
+  // Prefer definition-style questions from top keywords
+  const topTerms = uniqueKeywords.slice(0, Math.max(numQuestions, 20))
+  for (const term of topTerms) {
     if (questions.length >= numQuestions) break
-    const q = createMCQFromSentence(sentence, uniqueKeywords)
-    if (q) questions.push(q)
+    const q = createDefinitionMCQ(term, topTerms)
+    if (!usedQuestionTexts.has(q.question + '|' + q.choices.join('|'))) {
+      usedQuestionTexts.add(q.question + '|' + q.choices.join('|'))
+      questions.push(q)
+    }
   }
 
   // If insufficient questions, synthesize simple definition questions
@@ -68,16 +102,31 @@ export function generateQuiz(text: string, options: GenerateOptions = {}): QuizQ
     const distractors = pickRandom(uniqueKeywords.filter((w) => w !== term), 3)
     const choices = [...distractors, term]
     const answerIndex = choices.indexOf(term)
-    questions.push({
+    const q = {
       id: crypto.randomUUID(),
       question: `Which term best fits the topic discussed?`,
       choices,
       answerIndex,
-    })
+    }
+    const key = q.question + '|' + q.choices.join('|')
+    if (!usedQuestionTexts.has(key)) {
+      usedQuestionTexts.add(key)
+      questions.push(q)
+    }
+  }
+
+  // Add a few sentence-based MCQs for variety if room remains beyond numQuestions
+  for (const sentence of sentences) {
+    if (questions.length >= Math.max(numQuestions, 10)) break
+    const q = createMCQFromSentence(sentence, uniqueKeywords)
+    if (q) {
+      const key = q.question + '|' + q.choices.join('|')
+      if (!usedQuestionTexts.has(key)) {
+        usedQuestionTexts.add(key)
+        questions.push(q)
+      }
+    }
   }
 
   return questions
 }
-
-
-

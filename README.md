@@ -1,6 +1,6 @@
-# Notes2Quiz Frontend (Vite + React + TypeScript)
+# Notes2Quiz (Frontend + Optional Backend)
 
-A lightweight client-only web app that generates practice quizzes from uploaded notes. Supports PDF, DOCX, and TXT directly in the browser using pdf.js and Mammoth.
+A lightweight web app that generates practice quizzes from uploaded notes. Frontend runs client-side (PDF/DOCX/TXT via pdf.js and Mammoth). Optional backend can produce higher-quality questions using LLMs.
 
 ## Features
 - File upload via click or drag-and-drop
@@ -29,6 +29,32 @@ npm run build
 # Preview production build
 npm run preview
 ```
+
+### Optional Backend
+
+```bash
+# Run backend server
+npm run server
+```
+
+Create a `.env` in the project root to enable OpenAI:
+```
+OPENAI_API_KEY=your_key_here
+PORT=5050
+```
+
+When `OPENAI_API_KEY` is set, the backend uses OpenAI to generate higher-quality MCQs; otherwise it falls back to a local heuristic generator.
+
+#### API
+- POST `/api/generate-quiz`
+  - Body:
+    ```json
+    { "text": "...", "numQuestions": 10 }
+    ```
+  - Response:
+    ```json
+    { "questions": [ { "id": "...", "question": "...", "choices": ["A","B","C","D"], "answerIndex": 2 } ] }
+    ```
 
 ## Project Structure
 ```
@@ -63,4 +89,5 @@ Modern Chromium, Firefox, and Safari.
 
 ## License
 MIT
+
 
