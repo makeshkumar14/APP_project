@@ -7,6 +7,7 @@
   --accent-2: #a66efe;
   --border: #1e2749;
   --ok: #3bd671;
+  --bad: #ff6b6b;
 }
 
 * { box-sizing: border-box; }
@@ -83,7 +84,29 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .quiz-choices { margin: 6px 0 0 16px; }
 .quiz-choices .correct { color: var(--ok); font-weight: 700; }
 
+/* Interactive choice styles for test mode */
+.quiz-choices { list-style: none; padding-left: 0; margin-left: 0; }
+.quiz-choices li { margin: 6px 0; }
+.quiz-choices .choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  background: #0f1631;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.quiz-choices .choice input { accent-color: var(--accent); }
+.quiz-choices .choice.selected { border-color: var(--accent); background: #111a3a; }
+.quiz-choices .choice.is-correct { border-color: var(--ok); box-shadow: inset 0 0 0 1px rgba(59,214,113,0.3); }
+.quiz-choices .choice.is-correct::after { content: "✔"; margin-left: auto; color: var(--ok); font-weight: 800; }
+.quiz-choices .choice.is-wrong { border-color: var(--bad); box-shadow: inset 0 0 0 1px rgba(255,107,107,0.25); }
+.quiz-choices .choice.is-wrong::after { content: "✖"; margin-left: auto; color: var(--bad); font-weight: 800; }
+
 .muted { color: var(--muted); }
+.ok { color: var(--ok); font-weight: 600; }
 .error { color: #ff6b6b; }
 
 .footer { margin-top: 24px; color: var(--muted); font-size: 14px; }

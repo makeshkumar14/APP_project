@@ -21,8 +21,17 @@
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "~5.6.3",
     "vite": "^5.4.10"
-  }
+  },
+  "description": "A lightweight client-only web app that generates practice quizzes from uploaded notes. Supports PDF, DOCX, and TXT directly in the browser using pdf.js and Mammoth.",
+  "main": "index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/makeshkumar14/APP_project.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/makeshkumar14/APP_project/issues"
+  },
+  "homepage": "https://github.com/makeshkumar14/APP_project#readme"
 }
-
-
-
