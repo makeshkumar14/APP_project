@@ -21,12 +21,138 @@ body {
   color: var(--text);
 }
 
+/* Main Layout */
+.app-layout {
+  display: flex;
+  height: 100vh;
+}
+
 .container {
   max-width: 980px;
   margin: 0 auto;
   padding: 24px;
 }
 
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 250px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
+}
+
+.sidebar-header {
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-header h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 20px 0;
+}
+
+.nav-item {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  padding: 12px 20px;
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-item:hover {
+  background: rgba(110, 168, 254, 0.1);
+}
+
+.nav-item.active {
+  background: rgba(110, 168, 254, 0.2);
+  border-right: 3px solid var(--accent);
+}
+
+.nav-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sidebar-footer {
+  padding: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.logout-btn {
+  width: 100%;
+  background: linear-gradient(90deg, var(--bad), #ff8a8a);
+  color: white;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.logout-btn:hover {
+  opacity: 0.9;
+}
+
+/* Adjust main content for sidebar */
+.app-layout .main-content {
+  margin-left: 250px;
+  max-width: none;
+  width: calc(100% - 250px);
+}
+
+/* Page Header */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.back-btn {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.back-btn:hover {
+  background: var(--border);
+}
+
+/* Screen Center for login */
 .screen-center {
   min-height: calc(100vh - 180px);
   display: flex;
@@ -89,6 +215,7 @@ textarea {
 
 .actions { display: flex; gap: 8px; margin-top: 12px; }
 .actions-center { justify-content: center; }
+
 button {
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
   color: white;
@@ -102,6 +229,20 @@ button {
 }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 
+/* Start Test Section */
+.start-test-section {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.start-test-btn {
+  background: linear-gradient(90deg, var(--ok), #4dd67a);
+  font-size: 18px;
+  padding: 16px 32px;
+  margin-top: 20px;
+}
+
+/* Quiz Styles */
 .quiz-list { display: grid; gap: 12px; }
 .quiz-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: #0f1530; }
 .quiz-choices { margin: 6px 0 0 16px; }
@@ -146,5 +287,63 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 .score-sub { margin-top: 8px; font-weight: 700; font-size: 18px; }
 
+/* Profile and Settings */
+.profile-content, .settings-content {
+  padding: 20px 0;
+}
 
+.profile-content h3, .settings-content h3 {
+  margin-top: 0;
+  color: var(--accent);
+}
 
+.setting-item {
+  margin: 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.setting-item label {
+  min-width: 120px;
+  font-weight: 600;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: relative;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  
+  .app-layout .main-content {
+    margin-left: 0;
+    width: 100%;
+  }
+  
+  .sidebar-nav {
+    display: flex;
+    overflow-x: auto;
+    padding: 10px 0;
+  }
+  
+  .nav-item {
+    white-space: nowrap;
+    min-width: auto;
+    padding: 8px 16px;
+    font-size: 12px;
+  }
+  
+  .sidebar-footer {
+    display: none;
+  }
+  
+  .card.square {
+    width: 100%;
+    height: auto;
+    min-height: 300px;
+  }
+}
