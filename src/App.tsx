@@ -251,7 +251,7 @@ function App() {
     <div className="container">
       <header className="header">
         <h1>Notes2Quiz</h1>
-        <p>Upload your notes (PDF, DOCX, TXT) to generate practice quizzes.</p>
+        <p><strong>The Smart Way to Revise</strong></p>
       </header>
 
       {/* Login only view before auth */}
@@ -280,7 +280,7 @@ function App() {
                 }}
               />
             </div>
-            <div className="actions">
+            <div className="actions actions-center">
               <button onClick={() => setIsLoggedIn(true)} disabled={!authUsername || !authPassword}>Login</button>
             </div>
           </div>
@@ -297,7 +297,7 @@ function App() {
           {isExtracting && <p className="muted">Extracting text…</p>}
           {uploadOk && !isExtracting && <p className="ok">Upload successful!</p>}
           {error && <p className="error">{error}</p>}
-          <div className="actions" style={{ marginTop: 16 }}>
+          <div className="actions actions-center" style={{ marginTop: 16 }}>
             <button onClick={handleGenerateQuiz} disabled={!canGenerate}>Generate Quiz</button>
           </div>
         </section>
