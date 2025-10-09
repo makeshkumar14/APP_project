@@ -20,7 +20,7 @@ function App() {
   const [submitted, setSubmitted] = useState<boolean>(false)
   const [answers, setAnswers] = useState<Record<string, number | null>>({})
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false)
-  const [authEmail, setAuthEmail] = useState<string>('')
+  const [authUsername, setAuthUsername] = useState<string>('')
   const [authPassword, setAuthPassword] = useState<string>('')
   const [uploadOk, setUploadOk] = useState<boolean>(false)
 
@@ -181,7 +181,8 @@ function App() {
     const w = window.open('', '_blank', 'noopener,noreferrer')
     if (!w) return
     w.document.open()
-    w.document.write(html)
+    // Auto trigger print so users can save as PDF easily
+    w.document.write(html.replace('</body>', '<script>try{window.print()}catch(e){}</script></body>'))
     w.document.close()
     try { w.focus() } catch {}
   }
@@ -255,15 +256,16 @@ function App() {
 
       {/* Login only view before auth */}
       {!isTesting && !isLoggedIn && (
-        <section className="card">
+        <div className="screen-center">
+        <section className="card square">
           <h2>Login</h2>
           <div>
             <div style={{ display: 'grid', gap: 8 }}>
               <input
-                type="email"
-                placeholder="Email"
-                value={authEmail}
-                onChange={(e) => setAuthEmail(e.target.value)}
+                type="text"
+                placeholder="Username"
+                value={authUsername}
+                onChange={(e) => setAuthUsername(e.target.value)}
                 style={{
                   width: '100%', background: '#0f1631', border: '1px solid var(--border)', borderRadius: 10, color: 'var(--text)', padding: 12,
                 }}
@@ -279,17 +281,19 @@ function App() {
               />
             </div>
             <div className="actions">
-              <button onClick={() => setIsLoggedIn(true)} disabled={!authEmail || !authPassword}>Login</button>
+              <button onClick={() => setIsLoggedIn(true)} disabled={!authUsername || !authPassword}>Login</button>
             </div>
           </div>
         </section>
+        </div>
       )}
 
       {/* After auth: upload + generate only (no extracted text area) */}
       {!isTesting && isLoggedIn && (
-        <section className="card">
+        <div className="screen-center">
+        <section className="card square">
           <h2>Upload Notes</h2>
-          <FileUpload accept={["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain"]} onFilesSelected={handleFilesSelected} />
+          <FileUpload accept={["application/pdf", ".pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain"]} onFilesSelected={handleFilesSelected} />
           {isExtracting && <p className="muted">Extracting text…</p>}
           {uploadOk && !isExtracting && <p className="ok">Upload successful!</p>}
           {error && <p className="error">{error}</p>}
@@ -297,6 +301,7 @@ function App() {
             <button onClick={handleGenerateQuiz} disabled={!canGenerate}>Generate Quiz</button>
           </div>
         </section>
+        </div>
       )}
 
       {isTesting && (
@@ -306,12 +311,6 @@ function App() {
           <p className="muted">No quiz loaded. Close this tab and try generating again.</p>
         ) : (
           <>
-            {submitted && (
-              <p className="ok">
-                <strong>{numCorrect === totalQuestions ? 'Wow! Perfect score!' : numCorrect / Math.max(1, totalQuestions) >= 0.6 ? 'Congratulations!' : 'Nice try!'}</strong>
-                {' '}Your score is {numCorrect} / {totalQuestions}.
-              </p>
-            )}
             <div className="quiz-list">
               {questions.map((q, idx) => {
                 const selectedIndex = answers[q.id]
@@ -354,6 +353,18 @@ function App() {
                 )
               })}
             </div>
+            {submitted && (
+              <div className="score-banner">
+                <strong>
+                  {numCorrect === totalQuestions
+                    ? '🏆 Wow! Perfect score!'
+                    : numCorrect / Math.max(1, totalQuestions) >= 0.6
+                    ? '🎉 Great job!'
+                    : '💪 Nice try! Keep practicing!'}
+                </strong>
+                <div className="score-sub">Your score: <strong>{numCorrect} / {totalQuestions}</strong> ✨</div>
+              </div>
+            )}
             <div className="actions">
               {!submitted ? (
                 <>
@@ -368,16 +379,13 @@ function App() {
                   <button onClick={handleDownloadPdf}>Download PDF</button>
                   <button onClick={() => {
                     try {
-                      const shareData = {
-                        title: 'My Quiz Score',
-                        text: `I scored ${numCorrect}/${totalQuestions} on my quiz!`,
-                        url: location.href,
-                      }
+                      const { text } = buildReadableResults()
+                      const shareText = `My quiz results:\n\n${text}`
                       if ((navigator as any).share) {
-                        (navigator as any).share(shareData)
+                        (navigator as any).share({ title: 'My Quiz Results', text: shareText })
                       } else if (navigator.clipboard) {
-                        navigator.clipboard.writeText(shareData.url)
-                        alert('Link copied to clipboard!')
+                        navigator.clipboard.writeText(shareText)
+                        alert('Results copied to clipboard!')
                       }
                     } catch {
                       // ignore

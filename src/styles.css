@@ -27,9 +27,16 @@ body {
   padding: 24px;
 }
 
-.header { margin-bottom: 16px; }
-.header h1 { margin: 0 0 6px 0; font-size: 28px; }
-.header p { margin: 0; color: var(--muted); }
+.screen-center {
+  min-height: calc(100vh - 180px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header { margin-bottom: 16px; text-align: left; }
+.header h1 { margin: 0 0 6px 0; font-size: 28px; text-align: left; }
+.header p { margin: 0; color: var(--muted); text-align: left; }
 
 .card {
   background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00));
@@ -39,6 +46,19 @@ body {
   margin: 16px 0;
   box-shadow: 0 10px 30px rgba(0,0,0,0.2);
 }
+
+.card.square {
+  width: 380px;
+  height: 380px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.card.square h2 { margin-bottom: 20px; }
+.card.square > div { width: 100%; max-width: 280px; }
+.card.square .actions { margin-top: 20px; }
 
 .card h2 { margin-top: 0; font-size: 20px; }
 
@@ -72,10 +92,12 @@ button {
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
   color: white;
   border: none;
-  padding: 10px 14px;
-  border-radius: 10px;
+  padding: 12px 18px;
+  border-radius: 12px;
   cursor: pointer;
   font-weight: 600;
+  font-size: 14px;
+  min-height: 44px;
 }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -110,6 +132,18 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .error { color: #ff6b6b; }
 
 .footer { margin-top: 24px; color: var(--muted); font-size: 14px; }
+
+.score-banner {
+  margin: 20px 0 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  background: #0f1631;
+  border-radius: 14px;
+  font-size: 20px;
+  text-align: center;
+  font-weight: 700;
+}
+.score-sub { margin-top: 8px; font-weight: 700; font-size: 18px; }
 
 
 
