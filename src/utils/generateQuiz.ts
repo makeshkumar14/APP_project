@@ -1,7 +1,8 @@
-import { QuizQuestion } from '../App'
+import { QuizQuestion } from '../types'
 
 export type GenerateOptions = {
   numQuestions?: number
+  difficulty?: 'easy' | 'medium' | 'hard'
 }
 
 function splitIntoSentences(text: string): string[] {
@@ -91,7 +92,7 @@ function createTermFitQuestion(vocabularyPool: string[]): QuizQuestion | null {
 }
 
 export function generateQuiz(text: string, options: GenerateOptions = {}): QuizQuestion[] {
-  const { numQuestions = 8 } = options
+  const { numQuestions = 8, difficulty = 'medium' } = options
   const sentences = splitIntoSentences(text)
   const allKeywords = sentences.flatMap(extractKeywords)
   const uniqueKeywords = Array.from(new Set(allKeywords))
@@ -99,8 +100,16 @@ export function generateQuiz(text: string, options: GenerateOptions = {}): QuizQ
   const questions: QuizQuestion[] = []
   const usedQuestions = new Set<string>()
 
+  // Weight sentences by difficulty: easy favors shorter, hard favors longer/denser
+  const scoredSentences = sentences.map(s => ({ s, score: s.length }))
+  scoredSentences.sort((a, b) => a.score - b.score)
+  const easyBucket = scoredSentences.slice(0, Math.ceil(scoredSentences.length * 0.34)).map(x => x.s)
+  const mediumBucket = scoredSentences.slice(Math.ceil(scoredSentences.length * 0.34), Math.ceil(scoredSentences.length * 0.67)).map(x => x.s)
+  const hardBucket = scoredSentences.slice(Math.ceil(scoredSentences.length * 0.67)).map(x => x.s)
+  const source = difficulty === 'easy' ? easyBucket : difficulty === 'hard' ? hardBucket : mediumBucket.length ? mediumBucket : sentences
+
   // 1) Cloze questions from sentences
-  for (const sentence of sentences) {
+  for (const sentence of source) {
     if (questions.length >= numQuestions) break
     const q = createClozeFromSentence(sentence, uniqueKeywords)
     if (q && !usedQuestions.has(q.question)) {
@@ -110,7 +119,7 @@ export function generateQuiz(text: string, options: GenerateOptions = {}): QuizQ
   }
 
   // 2) Fact-based statement MCQs
-  for (const sentence of sentences) {
+  for (const sentence of source) {
     if (questions.length >= numQuestions) break
     const q = createFactQuestion(sentence, uniqueKeywords)
     if (q && !usedQuestions.has(q.question + '|' + q.choices.join('||'))) {

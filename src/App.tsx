@@ -3,6 +3,7 @@ import { FileUpload } from './components/FileUpload'
 import { extractTextFromFiles } from './utils/extractText'
 import { generateQuiz } from './utils/generateQuiz'
 import { fetchQuizFromApi, shuffleQuiz } from './utils/api'
+import { addHistory, getHistoryByUser, getUser, upsertUser, type QuizHistoryItem } from './utils/db'
 
 export type QuizQuestion = {
   id: string
@@ -21,12 +22,16 @@ function App() {
   const [isTesting, setIsTesting] = useState<boolean>(false)
   const [submitted, setSubmitted] = useState<boolean>(false)
   const [answers, setAnswers] = useState<Record<string, number | null>>({})
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0)
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false)
   const [authUsername, setAuthUsername] = useState<string>('')
   const [authPassword, setAuthPassword] = useState<string>('')
   const [uploadOk, setUploadOk] = useState<boolean>(false)
   const [currentPage, setCurrentPage] = useState<Page>('login')
   const [pageHistory, setPageHistory] = useState<Page[]>(['login'])
+  const [history, setHistory] = useState<QuizHistoryItem[]>([])
+  const [desiredNumQuestions, setDesiredNumQuestions] = useState<number>(12)
+  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium')
 
   const canGenerate = useMemo(() => extractedText.trim().length > 40, [extractedText])
 
@@ -58,7 +63,13 @@ function App() {
     setExtractedText('')
     setUploadOk(false)
     setError(null)
+    try { localStorage.removeItem('n2q_user') } catch {}
   }
+
+  // Do not prefill username from previous session; keep login empty
+  useEffect(() => {
+    try { localStorage.removeItem('n2q_user') } catch {}
+  }, [])
 
   // File handling
   async function handleFilesSelected(files: File[]) {
@@ -83,12 +94,12 @@ function App() {
     try {
       try {
         const approxSentences = Math.max(1, extractedText.split(/[.!?]+\s+/).length)
-        const desiredNum = Math.min(50, Math.max(12, Math.floor(approxSentences * 0.8)))
-        generated = await fetchQuizFromApi({ text: extractedText, numQuestions: desiredNum })
+        const desiredNum = Math.min(50, Math.max(1, Math.min(desiredNumQuestions, Math.floor(approxSentences * 0.95))))
+        generated = await fetchQuizFromApi({ text: extractedText, numQuestions: desiredNum, difficulty })
       } catch (e) {
         const approxSentences = Math.max(1, extractedText.split(/[.!?]+\s+/).length)
-        const desiredNum = Math.min(50, Math.max(12, Math.floor(approxSentences * 0.8)))
-        const fallback = generateQuiz(extractedText, { numQuestions: desiredNum })
+        const desiredNum = Math.min(50, Math.max(1, Math.min(desiredNumQuestions, Math.floor(approxSentences * 0.95))))
+        const fallback = generateQuiz(extractedText, { numQuestions: desiredNum, difficulty })
         generated = fallback
       }
       const shuffled = shuffleQuiz(generated)
@@ -109,6 +120,7 @@ function App() {
     setAnswers(initial)
     setSubmitted(false)
     setIsTesting(true)
+    setCurrentQuestionIndex(0)
   }
 
   function handleSelect(qid: string, choiceIndex: number) {
@@ -119,6 +131,23 @@ function App() {
   function handleSubmitTest() {
     setSubmitted(true)
     navigateToPage('result')
+    // Save quiz history
+    try {
+      if (authUsername && questions.length > 0) {
+        const item: QuizHistoryItem = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          username: authUsername,
+          timestamp: Date.now(),
+          score: questions.reduce((acc, q) => acc + ((answers[q.id] ?? -1) === q.answerIndex ? 1 : 0), 0),
+          totalQuestions: questions.length,
+          questionsSnapshot: questions.map(q => ({ id: q.id, question: q.question, choices: q.choices, answerIndex: q.answerIndex })),
+          selectedAnswers: { ...answers }
+        }
+        addHistory(item).then(() => {
+          getHistoryByUser(authUsername).then(setHistory).catch(() => {})
+        }).catch(() => {})
+      }
+    } catch {}
   }
 
   function handleRetake() {
@@ -286,41 +315,68 @@ function App() {
   )
 
   // Page components
-  const LoginPage = () => (
+  const LoginPage = () => {
+    const [loginUsername, setLoginUsername] = useState<string>(authUsername)
+    const [loginPassword, setLoginPassword] = useState<string>(authPassword)
+
+    async function handleLoginSubmit(e?: React.FormEvent) {
+      if (e) e.preventDefault()
+      try {
+        const existing = await getUser(loginUsername)
+        if (!existing) {
+          await upsertUser({ username: loginUsername, password: loginPassword })
+        }
+        localStorage.setItem('n2q_user', JSON.stringify({ username: loginUsername }))
+        setAuthUsername(loginUsername)
+        setAuthPassword(loginPassword)
+        setIsLoggedIn(true)
+        navigateToPage('home')
+        const h = await getHistoryByUser(loginUsername)
+        setHistory(h)
+      } catch (e) {
+        setError('Failed to save user locally')
+      }
+    }
+
+    return (
     <div className="screen-center">
       <section className="card square">
         <h2>Login</h2>
         <div>
-          <div style={{ display: 'grid', gap: 8 }}>
+            <form onSubmit={handleLoginSubmit} style={{ display: 'grid', gap: 8 }}>
             <input
               type="text"
               placeholder="Username"
-              value={authUsername}
-              onChange={(e) => setAuthUsername(e.target.value)}
+                value={loginUsername}
+                onChange={(e) => setLoginUsername(e.target.value)}
               style={{
                 width: '100%', background: '#0f1631', border: '1px solid var(--border)', borderRadius: 10, color: 'var(--text)', padding: 12,
               }}
+                autoComplete="username"
+                autoFocus
+                maxLength={128}
+                inputMode="text"
             />
             <input
               type="password"
               placeholder="Password"
-              value={authPassword}
-              onChange={(e) => setAuthPassword(e.target.value)}
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
               style={{
                 width: '100%', background: '#0f1631', border: '1px solid var(--border)', borderRadius: 10, color: 'var(--text)', padding: 12,
               }}
+                autoComplete="current-password"
+                maxLength={128}
             />
+              <div className="actions actions-center">
+                <button type="submit" disabled={!loginUsername || !loginPassword}>Login</button>
           </div>
-          <div className="actions actions-center">
-            <button onClick={() => {
-              setIsLoggedIn(true)
-              navigateToPage('home')
-            }} disabled={!authUsername || !authPassword}>Login</button>
-          </div>
+            </form>
         </div>
       </section>
     </div>
   )
+  }
 
   const HomePage = () => (
     <div className="screen-center">
@@ -330,14 +386,44 @@ function App() {
         {isExtracting && <p className="muted">Extracting text…</p>}
         {uploadOk && !isExtracting && <p className="ok">Upload successful!</p>}
         {error && <p className="error">{error}</p>}
-        <div className="actions actions-center" style={{ marginTop: 16 }}>
-          <button onClick={handleGenerateQuiz} disabled={!canGenerate}>Generate Quiz</button>
-        </div>
+        {uploadOk && !isExtracting && (
+          <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
+            <div className="setting-item">
+              <label>Number of Questions</label>
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={desiredNumQuestions}
+                onChange={(e) => setDesiredNumQuestions(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                style={{ width: 100, background: '#0f1631', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', padding: 8 }}
+              />
+            </div>
+            <div className="setting-item">
+              <label>Difficulty</label>
+              <select
+                value={difficulty}
+                onChange={(e) => setDifficulty((e.target.value as any) || 'medium')}
+                style={{ background: '#0f1631', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', padding: 8 }}
+              >
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+            <div className="actions actions-center" style={{ marginTop: 8 }}>
+              <button onClick={handleGenerateQuiz} disabled={!canGenerate}>Generate Quiz</button>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   )
 
-  const AttendTestPage = () => (
+  const AttendTestPage = () => {
+    const q = questions[currentQuestionIndex]
+    const selectedIndex = q ? answers[q.id] : null
+    return (
     <section className="card">
       <div className="page-header">
         <h2>Quiz</h2>
@@ -353,13 +439,10 @@ function App() {
         </div>
       ) : (
         <>
-          <div className="quiz-list">
-            {questions.map((q, idx) => {
-              const selectedIndex = answers[q.id]
-              return (
-                <div key={q.id} className="quiz-item">
+            {q && (
+              <div className="quiz-item">
                   <div className="quiz-q">
-                    <strong>Q{idx + 1}.</strong> {q.question}
+                  <strong>Q{currentQuestionIndex + 1}.</strong> {q.question}
                   </div>
                   <ul className="quiz-choices">
                     {q.choices.map((c, i) => {
@@ -392,26 +475,21 @@ function App() {
                     <small className="muted">No answer selected.</small>
                   )}
                 </div>
-              )
-            })}
-          </div>
-          <div className="actions">
-            {!submitted ? (
-              <>
-                <button onClick={handleSubmitTest}>Submit</button>
-                <button onClick={handleExitTest}>Cancel</button>
-              </>
-            ) : (
-              <>
-                <button onClick={handleRetake}>Retake</button>
-                <button onClick={handleExitTest}>Exit</button>
-              </>
             )}
+            <div className="actions">
+              <button onClick={() => setCurrentQuestionIndex(i => Math.max(0, i - 1))} disabled={currentQuestionIndex === 0}>Prev</button>
+              {currentQuestionIndex < questions.length - 1 ? (
+                <button onClick={() => setCurrentQuestionIndex(i => Math.min(questions.length - 1, i + 1))}>Next</button>
+              ) : (
+                <button onClick={handleSubmitTest} disabled={submitted}>Submit</button>
+              )}
+              <button onClick={handleExitTest}>Cancel</button>
           </div>
         </>
       )}
     </section>
   )
+  }
 
   const ResultPage = () => (
     <section className="card">
@@ -502,7 +580,40 @@ function App() {
         <h3>User Information</h3>
         <p><strong>Username:</strong> {authUsername}</p>
         <p><strong>Status:</strong> Active</p>
-        <p><strong>Total Quizzes:</strong> {questions.length > 0 ? '1' : '0'}</p>
+        <p><strong>Total Attempts:</strong> {history.length}</p>
+        <h3>History</h3>
+        {history.length === 0 ? (
+          <p className="muted">No quiz history yet.</p>
+        ) : (
+          <ul style={{ listStyle: 'none', paddingLeft: 0, marginTop: 8 }}>
+            {history.map(h => (
+              <li key={h.id} style={{
+                margin: '8px 0', padding: '10px', border: '1px solid var(--border)', borderRadius: 10, background: '#0f1530'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <strong>{new Date(h.timestamp).toLocaleString()}</strong>
+                    <div className="muted">Score: {h.score} / {h.totalQuestions}</div>
+                  </div>
+                  <button onClick={() => {
+                    // Reconstruct full quiz with saved selections; support legacy entries
+                    const selected: Record<string, number | null> = h.selectedAnswers || {}
+                    const qs = (h.questionsSnapshot || []).map(q => ({
+                      id: q.id,
+                      question: q.question,
+                      choices: q.choices && q.choices.length ? q.choices : ['Option A','Option B','Option C','Option D'],
+                      answerIndex: q.answerIndex
+                    }))
+                    setAnswers(selected)
+                    setSubmitted(true)
+                    setQuestions(qs)
+                    navigateToPage('result')
+                  }}>View</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   )
@@ -538,6 +649,17 @@ function App() {
   if (!isLoggedIn) {
     return (
       <div className="container">
+        <div className="float-layer" aria-hidden>
+          <div className="float-item" style={{ left: 40, top: 90 }}>
+            📚
+          </div>
+          <div className="float-item" style={{ right: 60, top: 140 }}>
+            🧠
+          </div>
+          <div className="float-item" style={{ left: 120, bottom: 120 }}>
+            📝
+          </div>
+        </div>
         <header className="header">
           <h1>Notes2Quiz</h1>
           <p><strong>The Smart Way to Revise</strong></p>
