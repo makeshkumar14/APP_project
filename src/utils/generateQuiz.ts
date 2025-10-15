@@ -1,7 +1,8 @@
-import { QuizQuestion } from '../App'
+import { QuizQuestion } from '../types'
 
 export type GenerateOptions = {
   numQuestions?: number
+  difficulty?: 'easy' | 'medium' | 'hard'
 }
 
 function splitIntoSentences(text: string): string[] {
@@ -32,10 +33,16 @@ function pickRandom<T>(arr: T[], n: number): T[] {
   return copy.slice(0, n)
 }
 
-function createMCQFromSentence(sentence: string, fallbackDistractors: string[]): QuizQuestion | null {
+function mostSalientKeyword(words: string[]): string | null {
+  if (words.length === 0) return null
+  // Prefer longer words; break ties alphabetically for stability
+  return words.slice().sort((a, b) => (b.length - a.length) || a.localeCompare(b))[0] || null
+}
+
+function createClozeFromSentence(sentence: string, fallbackDistractors: string[]): QuizQuestion | null {
   const keywords = extractKeywords(sentence)
-  if (keywords.length === 0) return null
-  const keyword = keywords.sort((a, b) => a.length - b.length)[keywords.length - 1]
+  const keyword = mostSalientKeyword(keywords)
+  if (!keyword) return null
   const blanked = sentence.replace(new RegExp(keyword, 'i'), '____')
   const distractors = pickRandom(fallbackDistractors.filter((w) => w !== keyword), 3)
   const choices = [...distractors, keyword]
@@ -49,31 +56,87 @@ function createMCQFromSentence(sentence: string, fallbackDistractors: string[]):
   }
 }
 
+function createFactQuestion(sentence: string, vocabularyPool: string[]): QuizQuestion | null {
+  // Build perturbed variants by swapping one salient keyword with another from the pool
+  const keywords = extractKeywords(sentence)
+  const salient = mostSalientKeyword(keywords)
+  if (!salient) return null
+  const distractorTerms = pickRandom(vocabularyPool.filter((w) => w !== salient), 3)
+  const makeVariant = (term: string) => sentence.replace(new RegExp(salient, 'ig'), term)
+  const distractorSentences = distractorTerms.map(makeVariant)
+  const choices = [...distractorSentences, sentence]
+  const answerIndex = choices.length - 1
+  const shuffled = pickRandom(choices, choices.length)
+  const newAnswerIndex = shuffled.findIndex((c) => c === sentence)
+  return {
+    id: crypto.randomUUID(),
+    question: 'Which statement is most accurate according to the notes?',
+    choices: shuffled,
+    answerIndex: newAnswerIndex,
+  }
+}
+
+function createTermFitQuestion(vocabularyPool: string[]): QuizQuestion | null {
+  if (vocabularyPool.length < 4) return null
+  const term = pickRandom(vocabularyPool, 1)[0]
+  const distractors = pickRandom(vocabularyPool.filter((w) => w !== term), 3)
+  const choices = [...distractors, term]
+  const shuffled = pickRandom(choices, choices.length)
+  const answerIndex = shuffled.findIndex((c) => c === term)
+  return {
+    id: crypto.randomUUID(),
+    question: 'Which term best fits the topic discussed?',
+    choices: shuffled,
+    answerIndex,
+  }
+}
+
 export function generateQuiz(text: string, options: GenerateOptions = {}): QuizQuestion[] {
-  const { numQuestions = 8 } = options
+  const { numQuestions = 8, difficulty = 'medium' } = options
   const sentences = splitIntoSentences(text)
   const allKeywords = sentences.flatMap(extractKeywords)
   const uniqueKeywords = Array.from(new Set(allKeywords))
 
   const questions: QuizQuestion[] = []
-  for (const sentence of sentences) {
+  const usedQuestions = new Set<string>()
+
+  // Weight sentences by difficulty: easy favors shorter, hard favors longer/denser
+  const scoredSentences = sentences.map(s => ({ s, score: s.length }))
+  scoredSentences.sort((a, b) => a.score - b.score)
+  const easyBucket = scoredSentences.slice(0, Math.ceil(scoredSentences.length * 0.34)).map(x => x.s)
+  const mediumBucket = scoredSentences.slice(Math.ceil(scoredSentences.length * 0.34), Math.ceil(scoredSentences.length * 0.67)).map(x => x.s)
+  const hardBucket = scoredSentences.slice(Math.ceil(scoredSentences.length * 0.67)).map(x => x.s)
+  const source = difficulty === 'easy' ? easyBucket : difficulty === 'hard' ? hardBucket : mediumBucket.length ? mediumBucket : sentences
+
+  // 1) Cloze questions from sentences
+  for (const sentence of source) {
     if (questions.length >= numQuestions) break
-    const q = createMCQFromSentence(sentence, uniqueKeywords)
-    if (q) questions.push(q)
+    const q = createClozeFromSentence(sentence, uniqueKeywords)
+    if (q && !usedQuestions.has(q.question)) {
+      usedQuestions.add(q.question)
+      questions.push(q)
+    }
   }
 
-  // If insufficient questions, synthesize simple definition questions
-  while (questions.length < numQuestions && uniqueKeywords.length > 0) {
-    const term = uniqueKeywords[questions.length % uniqueKeywords.length]
-    const distractors = pickRandom(uniqueKeywords.filter((w) => w !== term), 3)
-    const choices = [...distractors, term]
-    const answerIndex = choices.indexOf(term)
-    questions.push({
-      id: crypto.randomUUID(),
-      question: `Which term best fits the topic discussed?`,
-      choices,
-      answerIndex,
-    })
+  // 2) Fact-based statement MCQs
+  for (const sentence of source) {
+    if (questions.length >= numQuestions) break
+    const q = createFactQuestion(sentence, uniqueKeywords)
+    if (q && !usedQuestions.has(q.question + '|' + q.choices.join('||'))) {
+      usedQuestions.add(q.question + '|' + q.choices.join('||'))
+      questions.push(q)
+    }
+  }
+
+  // 3) Term-fit questions until we reach desired count
+  while (questions.length < numQuestions) {
+    const q = createTermFitQuestion(uniqueKeywords)
+    if (!q) break
+    const key = q.question + '|' + q.choices.join('||')
+    if (!usedQuestions.has(key)) {
+      usedQuestions.add(key)
+      questions.push(q)
+    }
   }
 
   return questions
