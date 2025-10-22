@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notes2Quiz - Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@400;600;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0F172A;
+            --bg-2: #111827;
+            --card: rgba(255,255,255,0.06);
+            --text: #F8FAFC;
+            --muted: #CBD5E1;
+            --accent: #3A86FF;
+            --accent-2: #8338EC;
+            --border: rgba(255,255,255,0.16);
+            --ok: #37d67a;
+            --bad: #ff4d4d;
+        }
+
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; }
+        body {
+            font-family: 'Poppins', 'Inter', 'Montserrat', ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+            background:
+                radial-gradient(1000px 500px at 10% 10%, rgba(131,56,236,0.20), transparent 60%),
+                radial-gradient(1000px 500px at 90% 0%, rgba(58,134,255,0.18), transparent 65%),
+                linear-gradient(135deg, rgba(16,24,40,0.9), rgba(17,24,39,0.9)),
+                linear-gradient(120deg, #0F172A, #1E1B4B 45%, #0F172A 80%);
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .screen-center {
+            min-height: calc(100vh - 180px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .float-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .float-item {
+            position: absolute;
+            opacity: 0.08;
+            filter: drop-shadow(0 6px 10px rgba(0,0,0,0.4));
+            animation: floatY 6s ease-in-out infinite alternate;
+        }
+
+        .float-item:nth-child(2) { animation-duration: 7.5s; opacity: 0.1; }
+        .float-item:nth-child(3) { animation-duration: 5.5s; opacity: 0.09; }
+
+        @keyframes floatY {
+            from { transform: translateY(0px); }
+            to { transform: translateY(-12px); }
+        }
+
+        .header { margin-bottom: 16px; text-align: left; }
+        .header h1 { margin: 0 0 6px 0; font-size: 28px; text-align: left; font-family: 'Rubik', 'Poppins', sans-serif; }
+        .header p { margin: 0; color: var(--text); text-align: left; }
+
+        .card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            margin: 16px 0;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+            backdrop-filter: blur(10px);
+        }
+
+        .card.square {
+            width: 380px;
+            height: 380px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .card.square h2 { margin-bottom: 20px; }
+        .card.square > div { width: 100%; max-width: 280px; }
+        .card.square .actions { margin-top: 20px; }
+
+        .card h2 { margin-top: 0; font-size: 20px; }
+
+        input, textarea, select {
+            width: 100%;
+            background: #0f1631;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            padding: 12px;
+        }
+
+        .actions { display: flex; gap: 8px; margin-top: 12px; }
+        .actions-center { justify-content: center; }
+
+        button {
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            min-height: 44px;
+        }
+
+        button:hover { 
+            box-shadow: 0 0 12px rgba(58,134,255,0.6), 0 0 24px rgba(131,56,236,0.35); 
+            transform: translateY(-1px); 
+            transition: all 0.2s ease; 
+        }
+
+        button:disabled { 
+            opacity: 0.5; 
+            cursor: not-allowed; 
+            box-shadow: none; 
+            transform: none; 
+        }
+
+        .footer { margin-top: 24px; color: var(--muted); font-size: 14px; }
+
+        @media (max-width: 768px) {
+            .card.square {
+                width: 100%;
+                height: auto;
+                min-height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="float-layer" aria-hidden>
+            <div class="float-item" style="left: 40px; top: 90px;">📚</div>
+            <div class="float-item" style="right: 60px; top: 140px;">🧠</div>
+            <div class="float-item" style="left: 120px; bottom: 120px;">📝</div>
+        </div>
+        
+        <header class="header">
+            <h1>Notes2Quiz</h1>
+            <p><strong>The Smart Way to Revise</strong></p>
+        </header>
+        
+        <div class="screen-center">
+            <section class="card square">
+                <h2>Login</h2>
+                <div>
+                    <form method="POST" action="/login" style="display: grid; gap: 8px;">
+                        <input
+                            type="text"
+                            name="username"
+                            placeholder="Username"
+                            required
+                            maxlength="128"
+                            autocomplete="username"
+                            autofocus
+                        />
+                        <input
+                            type="password"
+                            name="password"
+                            placeholder="Password"
+                            required
+                            maxlength="128"
+                            autocomplete="current-password"
+                        />
+                        <div class="actions actions-center">
+                            <button type="submit">Login</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+        
+        <footer class="footer">
+            <span>Built with Java Spring Boot. Server-side processing.</span>
+        </footer>
+    </div>
+</body>
+</html>
+

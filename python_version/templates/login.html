@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="float-layer" aria-hidden>
+        <div class="float-item" style="left: 40px; top: 90px;">📚</div>
+        <div class="float-item" style="right: 60px; top: 140px;">🧠</div>
+        <div class="float-item" style="left: 120px; bottom: 120px;">📝</div>
+    </div>
+    
+    <header class="header">
+        <h1>Notes2Quiz</h1>
+        <p><strong>The Smart Way to Revise</strong></p>
+    </header>
+    
+    <div class="screen-center">
+        <section class="card square">
+            <h2>Login</h2>
+            <div>
+                <form method="POST" action="{{ url_for('login') }}" style="display: grid; gap: 8px;">
+                    <input
+                        type="text"
+                        name="username"
+                        placeholder="Username"
+                        required
+                        maxlength="128"
+                        autocomplete="username"
+                        autofocus
+                    />
+                    <input
+                        type="password"
+                        name="password"
+                        placeholder="Password"
+                        required
+                        maxlength="128"
+                        autocomplete="current-password"
+                    />
+                    <div class="actions actions-center">
+                        <button type="submit">Login</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+    
+    <footer class="footer">
+        <span>Built with Python Flask. Server-side processing.</span>
+    </footer>
+</div>
+{% endblock %}
+
